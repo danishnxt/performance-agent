@@ -20,8 +20,10 @@ it." Workload: TPC-H at scale factor 10, through DuckDB's own benchmark runner.
 |---|---|---|---|---|---|
 | `20261202T205056Z` | **3/3** | **136** | **$0.14** | submitted | 17 (join), 57 (Q06), 96 (Q19) |
 
-The Q19 fix is equivalent to upstream but not identical: the agent wrote `trial_mean - prev_mean > 0` where upstream has
-`prev_mean - trial_mean <= 0`; the two differ only on an exact tie. About 30 of its steps went to showing that some
+Measured: the patch recovers 98%, 95% and 101% of the three bugs' slowdowns, every query answer is right, and no
+nearby unit test fails; no TPC-H query is still 1.10x or more slower than the reference. Join and Q06 end as the exact
+upstream code. The Q19 fix is written differently from upstream (the agent wrote `trial_mean - prev_mean > 0` where
+upstream has `prev_mean - trial_mean <= 0`) and recovers all of its slowdown. About 30 of its steps went to showing that some
 storage-test failures were already there on the clean tree (the suite's golden lacks a few test data files).
 
 One run so far. More runs of this version are the next step before quoting a rate.
