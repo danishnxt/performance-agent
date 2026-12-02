@@ -86,7 +86,7 @@ repository, its build and your scratch files stay as they are. A fresh session c
 sees nothing else from this conversation.
 
 The tree as you leave it is what the next session starts from. If a change you measured as a fix is not applied and \
-built right now, make that your one command instead: apply it and rebuild (`... && make -C build -j`), and the request \
+built right now, make that your one command instead: apply it and rebuild, and the request \
 comes again next step. Otherwise, in this one step, write the note to `$TMPDIR/HANDOFF.md` with a single heredoc \
 command, and do nothing else. In it:
 1. Measurements: the slow workloads against the baseline, first and latest (numbers).
@@ -99,8 +99,8 @@ Keep it under 60 lines."""
 
 RESUME = """You are continuing a performance investigation: session {{ k }}. Each session gets {{ n }} steps, then a \
 fresh context. The repository already contains the earlier sessions' changes (`git diff` shows them) and the build \
-reflects them. `$TMPDIR/before`, if it exists, is the tree from before any change: keep it as the build to compare \
-every fix against (`perf-compare $TMPDIR/before/build/python.exe build/python.exe`), and never overwrite it.
+reflects them. Anything under `$TMPDIR/before`, if it exists, was saved before any change: keep it as what you compare \
+every fix against, and never overwrite it.
 
 The note the previous session left:
 

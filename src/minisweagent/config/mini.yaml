@@ -115,6 +115,7 @@ model:
       "returncode": {{ output.returncode }},
       "output": {{ output.output | tojson }}
       {%- if output.exception_info %}, "exception_info": {{ output.exception_info | tojson }}{% endif %}
+      {%- if step_limit %}, "step": "{{ n_model_calls }} of {{ step_limit }}"{% endif %}
     }
     {%- else -%}
     {
@@ -124,6 +125,7 @@ model:
       "elided_chars": {{ output.output | length - 10000 }},
       "warning": "Output too long."
       {%- if output.exception_info %}, "exception_info": {{ output.exception_info | tojson }}{% endif %}
+      {%- if step_limit %}, "step": "{{ n_model_calls }} of {{ step_limit }}"{% endif %}
     }
     {%- endif -%}
   format_error_template: |

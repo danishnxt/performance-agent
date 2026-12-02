@@ -3,7 +3,7 @@
 
 Usage:
   perf-compare A B                        e.g. perf-compare $TMPDIR/runner_before build/reldebug/benchmark/benchmark_runner
-  perf-compare A B "benchmark/tpch/sf10/q0[69].benchmark"
+  perf-compare A B "benchmark/tpch/sf10/q0[1-3].benchmark"
 
 Options:
   --rounds N      rounds of both binaries (default 5); the first round is a warm-up and is dropped

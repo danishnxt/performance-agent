@@ -42,6 +42,14 @@ def raw(text: str) -> str:
     return "{% raw %}" + text.strip() + "{% endraw %}\n\n"
 
 
+# Every 25 steps the agent is asked to act on leads it has named but not tested.
+CHECKIN = (
+    "\n{%- if n_model_calls % 25 == 0 %}\n\n"
+    "Check-in (step {{ n_model_calls }}): list your leads in one line each, and for each whether a measurement has tested it. "
+    "If any lead is untested, test it now with the smallest change that would show it, before reading more code."
+    "{% endif %}\n"
+)
+
 def build(
     guide: str | None,
     tools: str | None = None,
@@ -79,6 +87,7 @@ def build(
             config["agent"]["fresh_look_project"], config["agent"]["fresh_look_baseline"] = FRESH_LOOK[tools]
     config["agent"]["instance_template"] = template[:start] + middle + SUBMIT + template[end:]
     config["agent"]["system_template"] = SYSTEM
+    config["model"]["observation_template"] = config["model"]["observation_template"].rstrip("\n") + CHECKIN
     config["agent"]["agent_class"] = "minisweagent.agents.perf.PerfAgent"
     if episode_steps:
         config["agent"]["episode_steps"] = episode_steps

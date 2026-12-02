@@ -2,7 +2,7 @@
 """Profile one DuckDB query and print a compact per-operator table.
 
 Usage:
-  perf-profile BENCHMARK_FILE              e.g. perf-profile benchmark/tpch/sf10/q05.benchmark
+  perf-profile BENCHMARK_FILE              e.g. perf-profile benchmark/tpch/sf10/qNN.benchmark
   perf-profile QUERY.sql --db DB_FILE
   perf-profile -c "SELECT ..." --db DB_FILE
 
@@ -237,8 +237,6 @@ def summarise(data, label, duckdb, db, show_all):
         for o in joins:
             probe, build = (rows(c) for c in o["children"])
             flags = []
-            if "HASH" in kind(o) and build > probe and build > 1000:
-                flags.append(f"BUILD>PROBE ({build / max(probe, 1):.1f}x)")
             if estimate_off(o) and timing(o) / total >= ESTIMATE_FLAG_MIN_SHARE:
                 flags.append("hint: estimate off >=10x")
             print(f"{o['_id']:>3}  {kind(o):<22} {human(probe):>10} {human(build):>10} {human(rows(o)):>9}  {' '.join(flags)}")

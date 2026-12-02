@@ -2,7 +2,7 @@
 """CPU profile of one DuckDB query while it runs: which functions the CPU time goes to.
 
 Usage:
-  perf-sample BENCHMARK_FILE              e.g. perf-sample benchmark/tpch/sf10/q19.benchmark
+  perf-sample BENCHMARK_FILE              e.g. perf-sample benchmark/tpch/sf10/qNN.benchmark
   perf-sample QUERY.sql --db DB_FILE
   perf-sample -c "SELECT ..." --db DB_FILE
   perf-sample --pid PID                   profile a process that is already running
