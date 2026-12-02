@@ -1,50 +1,62 @@
 # performance-agent
 
-**An agent that finds and fixes performance bugs in compiled code the way a performance engineer does: it measures, profiles, forms a hypothesis, tests it, and keeps only fixes that a measurement backs up.** The goal is for small, cheap models to do this well enough to run unattended, overnight, across whole codebases.
+**An agent that finds and fixes performance bugs in compiled code the way a performance engineer does: it measures,
+profiles, forms a hypothesis, tests it, and keeps only fixes that a measurement backs up.** It is built for small, cheap
+models, so it can run unattended across whole codebases.
 
-A fork of [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) that adds a performance workflow, profiling tools the agent can call, long-run handling, and a sandbox.
+A fork of [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) that adds a performance workflow, playbooks of
+profiling tools for each kind of workload, and a sandbox.
 
 ## Results
 
-We plant known slowdowns in real software and check whether the agent fixes them. Every run uses the same cheap model, `deepseek-v4.1-flash`, with a $3 and 200-step cap. "Plain" is stock mini-swe-agent with the same model. We grade each final patch ourselves: rebuilt from a clean copy, timed against an unplanted build, and run through the project's tests.
+On a DuckDB build with three real upstream performance regressions put back in, the current version fixed **all 3 in 136
+steps, for $0.14**, using `deepseek-v4.1-flash`, then stopped on its own.
 
-### DuckDB: all 3 bugs fixed in every run
+- **Reliable across versions.** 11 of 14 performance-agent runs fixed all 3 bugs, each cost under $0.30, and every one
+  fixed the first bug by step 31.
+- **Finds what a profiler can't point at.** One bug is a bad runtime decision whose cost shows up elsewhere. Stock
+  mini-swe-agent with the same model never fixed it.
+- **Not tuned to the test.** On two new bugs written after the agent was built, the previous version fixed both.
 
-| | Plain mini-swe-agent | performance-agent |
-|---|---|---|
-| Bugs fixed (of 3) | 2, 2, 0 | **3, 3, 3** |
-| How runs ended | all 3 hit the 200-step cap | submitted on their own |
-| TPC-H suite after the patch | 7% slower than unplanted | back to unplanted speed |
+![Cumulative confirmed DuckDB fixes by agent step](results/img/duckdb-fix-progress.png)
 
-- **Cheap.** A full run that fixed all 3 bugs cost $0.18 and took about an hour.
-- **It solves the bug a profiler can't point at.** That bug is a bad runtime decision whose cost lands elsewhere. Only performance-agent fixed it.
-- **Its fixes match the real ones.** In the run we checked byte for byte, every fix restored the original upstream code exactly.
-
-![Cumulative confirmed DuckDB fixes by agent step](docs/perf/duckdb-fix-progress.png)
-
-performance-agent runs (blue, green) fixed the first bug by step 17 to 31; plain runs (red) took 78 to 108 steps.
+Every run, how each fix is graded (by measurement, not by a model), and the runs left out and why:
+[results/](results/README.md).
 
 ## How it works
 
-- **Workflow** ([`workflow.md`](src/minisweagent/config/perf/workflow.md)): a performance engineer's order of work, from measuring to keeping only measured fixes.
-- **Tools** ([`tools/`](src/minisweagent/config/perf/tools)): `perf-profile` (per-operator query profile), `perf-sample` (CPU profile, with `--callers` and `--compare`), `perf-compare` (A/B timing of two builds, beyond noise or not).
-- **Episodes** ([`perf.py`](src/minisweagent/agents/perf.py)): every N steps the agent writes a handoff note, its context is cleared, and a new session starts from the note.
-- **Sandbox** ([`sandboxed_local.py`](src/minisweagent/environments/sandboxed_local.py)): each command runs under a macOS `sandbox-exec` profile. Ours blocks the network and everything outside the run's copy, so the agent can't copy an answer instead of finding it.
+- **Workflow** ([`workflow.md`](src/minisweagent/config/perf/workflow.md)): a performance engineer's order of work. Measure
+  against a baseline, rank what is slow beyond noise, profile, test one lead at a time with the tests run after each fix,
+  and keep only what a measurement backs up.
+- **Playbooks** ([`playbooks/`](src/minisweagent/config/perf/playbooks)): the tools and notes for one kind of workload,
+  picked per task. [`database_tpch`](src/minisweagent/config/perf/playbooks/database_tpch/PLAYBOOK.md) gives an analytical
+  database on TPC-H `perf-profile` (per-operator query profile), `perf-sample` (CPU profile, with `--callers` and
+  `--compare`) and `perf-compare` (A/B timing of two builds: beyond noise or not).
+- **Pacing:** every command result shows the step count against the limit, and every 25 steps the agent must test any lead
+  it has named but not measured.
+- **Episodes** ([`perf.py`](src/minisweagent/agents/perf.py), optional): every N steps the agent writes a handoff note, its
+  context is cleared, and a new session starts from the note.
+- **Sandbox** ([`sandboxed_local.py`](src/minisweagent/environments/sandboxed_local.py)): each command runs under a macOS
+  `sandbox-exec` profile that blocks the network and everything outside the working copy, so the agent can't copy an
+  answer instead of finding it.
 
 ## Use it
 
 ```sh
 pip install -e .
-python src/minisweagent/config/perf/build_config.py perf.yaml --tools duckdb --episode-steps 50
-mini -c perf.yaml --model deepseek/deepseek-v4.1-flash --model-class openrouter --task "This build of DuckDB got slower on TPC-H. Find out why and fix it."
+python src/minisweagent/config/perf/build_config.py perf.yaml --playbook database_tpch
+mini -c perf.yaml --model deepseek/deepseek-v4.1-flash --model-class openrouter \
+  --task "This build of DuckDB got slower on TPC-H. Find out why and fix it."
 ```
 
-- `--tools NAME` puts `src/minisweagent/config/perf/tools/NAME` on the agent's PATH (`duckdb`).
-- `--guide NAME` adds a domain guide from `perf/guides/`.
-- To sandbox commands (macOS), add `-c environment.environment_class=minisweagent.environments.sandboxed_local.SandboxedLocalEnvironment -c environment.profile=YOUR.sb` with your own `sandbox-exec` profile.
+- `--playbook NAME` puts `perf/playbooks/NAME/tools` on the agent's PATH and its `PLAYBOOK.md` in the prompt. Without it
+  the agent gets the workflow only.
+- `--episode-steps N` turns on episodes.
+- To sandbox commands (macOS), add `-c environment.environment_class=minisweagent.environments.sandboxed_local.SandboxedLocalEnvironment -c environment.profile=YOUR.sb`.
 
 Everything else (models, environments, configs): [mini-swe-agent docs](https://mini-swe-agent.com/latest/).
 
 ## Credit and license
 
-Built on [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) by the SWE-bench / SWE-agent team. MIT licensed, as is the original; see [LICENSE.md](LICENSE.md).
+Built on [mini-swe-agent](https://github.com/SWE-agent/mini-swe-agent) by the SWE-bench / SWE-agent team. MIT licensed, as
+is the original; see [LICENSE.md](LICENSE.md).

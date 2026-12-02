@@ -1,0 +1,18 @@
+run,arm,setup,harness,join_step,q06_step,q19_step,end_step,ended,note
+20261021T001348Z,plain,plain,golden,108,145,,200,cap,
+20261021T011152Z,plain,plain,golden,,,,200,cap,edited join and Q06 but the final patch does not compile: 0 fixes
+20261021T030549Z,plain,plain,golden,78,154,,200,cap,
+20261021T020548Z,perf,"perf, fresh look on",golden,20,85,106,150,submitted,
+20261011T022821Z,perf,"perf, fresh look on",old,28,145,119,168,submitted,
+20261011T171928Z,perf,"perf, fresh look on",old,24,65,,200,cap,
+20261011T183112Z,perf,"perf, fresh look on",old,25,85,116,141,submitted,
+20261019T230444Z,perf,"perf, fresh look on",old,23,67,99,120,submitted,
+20261020T004617Z,perf,"perf, fresh look on",old,31,65,113,136,submitted,
+20261020T013112Z,perf,"perf, fresh look on",old,21,106,129,141,submitted,
+20261020T020711Z,perf,"perf, fresh look on",old,30,65,118,146,submitted,
+20261021T212809Z,perf,"perf, fresh look on",golden,20,55,126,153,submitted,
+20261023T181941Z,perf,perf,golden,25,83,70,109,submitted,
+20261023T191337Z,perf,perf + domain guide,golden,17,95,89,122,submitted,Q19 first attempt at 87 failed on a harness quoting bug; fix at 89
+20261023T195058Z,perf,perf + domain guide,golden,24,95,,153,submitted,"Q19 flipped at 131, restored at 139"
+20261202T192248Z,perf,perf V6,golden,16,99,,198,submitted,
+20261202T205056Z,perf,perf V7 (current),golden,17,57,96,136,submitted,"Q19 fix is equivalent to upstream, not identical (differs only on an exact tie)"
