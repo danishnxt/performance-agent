@@ -41,7 +41,7 @@ from minisweagent.agents.interactive import InteractiveAgent, InteractiveAgentCo
 logger = logging.getLogger("perf_agent")
 
 SOURCE_FILE = re.compile(r"(?<![\w.-])((?:[\w.-]+/)*[\w-]+\.(?:cpp|cc|cxx|c|hpp|hh|hxx|h|inl))(?![\w.])")
-# `make -C build/reldebug ...` (DuckDB), and `cd build && make` or `make -C build` (CPython's out-of-tree build).
+# `make -C build/reldebug ...`, `cd build && make`, `make -C build`, `cmake --build` and `ninja` (in-tree and out-of-tree builds).
 REBUILD = re.compile(
     r"(?:^|[;&|(\n]\s*)(?:(?:time|nice|timeout\s+\S+)\s+)*make\b[^;&|]*\bbuild\b|\bcd\s+\S*build\S*\s*&&\s*make\b|\bcmake\s+--build\b|\bninja\b"
 )

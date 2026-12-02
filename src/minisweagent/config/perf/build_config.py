@@ -34,7 +34,6 @@ Do not combine it with any other command. <important>After this command, you can
 # What the fresh-look reviewer is told about each target, and its baseline timings (`name,ms`) in the repository.
 FRESH_LOOK = {
     "duckdb": ("DuckDB, an analytical SQL database engine", "benchmark/BASELINE_SF10.csv"),
-    "cpython": ("CPython, the reference Python interpreter", "benchmarks/BASELINE.csv"),
 }
 
 

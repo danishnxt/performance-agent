@@ -24,19 +24,6 @@ We plant known slowdowns in real software and check whether the agent fixes them
 
 performance-agent runs (blue, green) fixed the first bug by step 17 to 31; plain runs (red) took 78 to 108 steps.
 
-### CPython: a harder target
-
-We undid 4 real upstream performance fixes in CPython and added 1 synthetic bug. Some slowdowns are only 7-10%.
-
-| | Plain mini-swe-agent | performance-agent |
-|---|---|---|
-| Bugs fixed (of 5) | 2 (1 run) | 2, 3, 3 |
-
-- **Only performance-agent found the synthetic bug** (a string hash that is no longer cached), using `perf-sample --callers` to trace a hot memory copy to its caller.
-- **Its float fix is line for line the fix CPython shipped upstream.**
-
-1 to 3 runs per setup, so these are early results, not benchmark numbers.
-
 ## How it works
 
 - **Workflow** ([`workflow.md`](src/minisweagent/config/perf/workflow.md)): a performance engineer's order of work, from measuring to keeping only measured fixes.
@@ -52,7 +39,7 @@ python src/minisweagent/config/perf/build_config.py perf.yaml --tools duckdb --e
 mini -c perf.yaml --model deepseek/deepseek-v4.1-flash --model-class openrouter --task "This build of DuckDB got slower on TPC-H. Find out why and fix it."
 ```
 
-- `--tools NAME` puts `src/minisweagent/config/perf/tools/NAME` on the agent's PATH (`duckdb`, `cpython`).
+- `--tools NAME` puts `src/minisweagent/config/perf/tools/NAME` on the agent's PATH (`duckdb`).
 - `--guide NAME` adds a domain guide from `perf/guides/`.
 - To sandbox commands (macOS), add `-c environment.environment_class=minisweagent.environments.sandboxed_local.SandboxedLocalEnvironment -c environment.profile=YOUR.sb` with your own `sandbox-exec` profile.
 
