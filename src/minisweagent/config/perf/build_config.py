@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Build a performance-agent config: mini.yaml with the SWE workflow replaced by perf/workflow.md.
 
-Usage: build_config.py OUT.yaml [--guide NAME] [--tools NAME]
-  --guide: file in perf/guides/, without .md
-  --tools: folder in perf/tools/; put on the agent's PATH and described from its TOOLS.md
-  Adds guides/platform/<os>.md for the OS it runs on.
-  --tools-dest: copy the tools there and put that copy on PATH, so PATH does not reveal this checkout
+Usage: build_config.py OUT.yaml [--playbook NAME]
+  --playbook: folder in perf/playbooks/ for one kind of workload: its tools/ go on the agent's PATH and its PLAYBOOK.md
+    into the prompt. Without one the agent gets the workflow only.
+  Adds platform/<os>.md for the OS it runs on.
+  --tools-dest: copy the playbook's tools there and put that copy on PATH, so PATH does not reveal this checkout
   --workdir, --scratch: tell the agent where the repository is and where to put scratch files
   --episode-steps N: clear the agent's context every N steps, carrying over a handoff note it writes
 """
@@ -31,12 +31,6 @@ Do not combine it with any other command. <important>After this command, you can
 """
 
 
-# What the fresh-look reviewer is told about each target, and its baseline timings (`name,ms`) in the repository.
-FRESH_LOOK = {
-    "duckdb": ("DuckDB, an analytical SQL database engine", "benchmark/BASELINE_SF10.csv"),
-}
-
-
 def raw(text: str) -> str:
     """Keep Markdown out of Jinja's way."""
     return "{% raw %}" + text.strip() + "{% endraw %}\n\n"
@@ -50,9 +44,9 @@ CHECKIN = (
     "{% endif %}\n"
 )
 
+
 def build(
-    guide: str | None,
-    tools: str | None = None,
+    playbook: str | None = None,
     tools_dest: Path | None = None,
     workdir: Path | None = None,
     scratch: Path | None = None,
@@ -71,20 +65,19 @@ def build(
         if scratch:
             env += f" Put scratch files in `{scratch}` (also `$TMPDIR`); `/tmp` is not available. There is no network access."
         middle = "## Environment\n\n" + raw(env) + middle
-    os_guide = PERF_DIR / "guides" / "platform" / f"{platform.system().lower()}.md"
+    os_guide = PERF_DIR / "platform" / f"{platform.system().lower()}.md"
     if os_guide.is_file():
         middle += "## Platform\n\n" + raw(os_guide.read_text())
-    if guide:
-        middle += "## Domain guide\n\n" + raw((PERF_DIR / "guides" / f"{guide}.md").read_text())
-    if tools:
-        tools_dir = (PERF_DIR / "tools" / tools).resolve()
-        middle += "## Tools\n\n" + raw((tools_dir / "TOOLS.md").read_text())
+    if playbook:
+        book = PERF_DIR / "playbooks" / playbook
+        middle += "## Tools\n\n" + raw((book / "PLAYBOOK.md").read_text())
+        tools_dir = (book / "tools").resolve()
         if tools_dest:
-            shutil.copytree(tools_dir, tools_dest, ignore=shutil.ignore_patterns("TOOLS.md"), dirs_exist_ok=True)
+            shutil.copytree(tools_dir, tools_dest, dirs_exist_ok=True)
             tools_dir = tools_dest.resolve()
         config["environment"]["env"]["PATH"] = f"{tools_dir}:{os.environ['PATH']}"
-        if tools in FRESH_LOOK:
-            config["agent"]["fresh_look_project"], config["agent"]["fresh_look_baseline"] = FRESH_LOOK[tools]
+        meta = yaml.safe_load((book / "playbook.yaml").read_text())
+        config["agent"]["fresh_look_project"], config["agent"]["fresh_look_baseline"] = meta["description"], meta["baseline"]
     config["agent"]["instance_template"] = template[:start] + middle + SUBMIT + template[end:]
     config["agent"]["system_template"] = SYSTEM
     config["model"]["observation_template"] = config["model"]["observation_template"].rstrip("\n") + CHECKIN
@@ -97,15 +90,14 @@ def build(
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("out", type=Path)
-    parser.add_argument("--guide")
-    parser.add_argument("--tools")
+    parser.add_argument("--playbook")
     parser.add_argument("--tools-dest", type=Path)
     parser.add_argument("--workdir", type=Path)
     parser.add_argument("--scratch", type=Path)
     parser.add_argument("--fresh-look", action="store_true")
     parser.add_argument("--episode-steps", type=int, default=0)
     args = parser.parse_args()
-    args.out.write_text(yaml.safe_dump(build(args.guide, args.tools, args.tools_dest, args.workdir, args.scratch, args.fresh_look, args.episode_steps), sort_keys=False, allow_unicode=True, width=10_000))
+    args.out.write_text(yaml.safe_dump(build(args.playbook, args.tools_dest, args.workdir, args.scratch, args.fresh_look, args.episode_steps), sort_keys=False, allow_unicode=True, width=10_000))
 
 
 if __name__ == "__main__":

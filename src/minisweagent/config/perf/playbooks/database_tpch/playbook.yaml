@@ -1,0 +1,4 @@
+# Analytical SQL database measured with TPC-H (DuckDB's benchmark runner).
+description: DuckDB, an analytical SQL database engine
+# Baseline timings (`name,ms`) inside the target repository, shown to the fresh-look reviewer.
+baseline: benchmark/BASELINE_SF10.csv
