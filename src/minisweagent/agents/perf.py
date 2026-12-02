@@ -195,8 +195,12 @@ class PerfAgent(InteractiveAgent):
         self.handoffs.append({"step": self.n_calls, "asks": self._handoff_asks, "note": note})
         self.episodes.append(self.messages)
         self.messages = self.messages[:2]
-        content = render(RESUME, k=len(self.episodes) + 1, n=self.config.episode_steps, note=note or "(none was written)")
-        self.add_messages(self.model.format_message(role="user", content=content, extra={"episode": len(self.episodes) + 1}))
+        content = render(
+            RESUME, k=len(self.episodes) + 1, n=self.config.episode_steps, note=note or "(none was written)"
+        )
+        self.add_messages(
+            self.model.format_message(role="user", content=content, extra={"episode": len(self.episodes) + 1})
+        )
         self._next_reset = self.n_calls + self.config.episode_steps
         self._handoff_asks = 0
 
@@ -409,7 +413,11 @@ class PerfAgent(InteractiveAgent):
 
     def serialize(self, *extra_dicts) -> dict:
         looks = [{k: v for k, v in r.items() if k not in ("prompt", "_started")} for r in self.fresh_looks]
-        digest = {"fresh_looks": looks, "files": {path: dict(c) for path, c in self.files.items()}, "handoffs": self.handoffs}
+        digest = {
+            "fresh_looks": looks,
+            "files": {path: dict(c) for path, c in self.files.items()},
+            "handoffs": self.handoffs,
+        }
         data = super().serialize({"info": digest}, *extra_dicts)
         data["messages"] = [m for episode in self.episodes for m in episode] + self.messages
         return data

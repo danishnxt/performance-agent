@@ -2,8 +2,8 @@
 """Build a performance-agent config: mini.yaml with the SWE workflow replaced by perf/workflow.md.
 
 Usage: build_config.py OUT.yaml [--playbook NAME]
-  --playbook: folder in perf/playbooks/ for one kind of workload: its tools/ go on the agent's PATH and its PLAYBOOK.md
-    into the prompt. Without one the agent gets the workflow only.
+  --playbook: folder in perf/playbooks/ for one kind of workload: its tools/ go on the agent's PATH, its PLAYBOOK.md
+    into the prompt, and playbook.json says what the workload is (description, baseline timings file). Without one the agent gets the workflow only.
   Adds platform/<os>.md for the OS it runs on.
   --tools-dest: copy the playbook's tools there and put that copy on PATH, so PATH does not reveal this checkout
   --workdir, --scratch: tell the agent where the repository is and where to put scratch files
@@ -11,6 +11,7 @@ Usage: build_config.py OUT.yaml [--playbook NAME]
 """
 
 import argparse
+import json
 import os
 import platform
 import shutil
@@ -76,8 +77,11 @@ def build(
             shutil.copytree(tools_dir, tools_dest, dirs_exist_ok=True)
             tools_dir = tools_dest.resolve()
         config["environment"]["env"]["PATH"] = f"{tools_dir}:{os.environ['PATH']}"
-        meta = yaml.safe_load((book / "playbook.yaml").read_text())
-        config["agent"]["fresh_look_project"], config["agent"]["fresh_look_baseline"] = meta["description"], meta["baseline"]
+        meta = json.loads((book / "playbook.json").read_text())
+        config["agent"]["fresh_look_project"], config["agent"]["fresh_look_baseline"] = (
+            meta["description"],
+            meta["baseline"],
+        )
     config["agent"]["instance_template"] = template[:start] + middle + SUBMIT + template[end:]
     config["agent"]["system_template"] = SYSTEM
     config["model"]["observation_template"] = config["model"]["observation_template"].rstrip("\n") + CHECKIN
@@ -97,7 +101,14 @@ def main():
     parser.add_argument("--fresh-look", action="store_true")
     parser.add_argument("--episode-steps", type=int, default=0)
     args = parser.parse_args()
-    args.out.write_text(yaml.safe_dump(build(args.playbook, args.tools_dest, args.workdir, args.scratch, args.fresh_look, args.episode_steps), sort_keys=False, allow_unicode=True, width=10_000))
+    args.out.write_text(
+        yaml.safe_dump(
+            build(args.playbook, args.tools_dest, args.workdir, args.scratch, args.fresh_look, args.episode_steps),
+            sort_keys=False,
+            allow_unicode=True,
+            width=10_000,
+        )
+    )
 
 
 if __name__ == "__main__":

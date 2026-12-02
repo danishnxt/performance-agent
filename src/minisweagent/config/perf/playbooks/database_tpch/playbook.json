@@ -1,0 +1,4 @@
+{
+  "description": "DuckDB, an analytical SQL database engine",
+  "baseline": "benchmark/BASELINE_SF10.csv"
+}

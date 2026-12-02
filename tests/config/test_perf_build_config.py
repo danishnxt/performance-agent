@@ -14,7 +14,9 @@ spec.loader.exec_module(build_config)
 @pytest.mark.parametrize("playbook", [p.name for p in (PERF / "playbooks").iterdir() if p.is_dir()])
 def test_playbook_builds_complete_config(playbook, tmp_path):
     book = PERF / "playbooks" / playbook
-    config = build_config.build(playbook, tools_dest=tmp_path / "tools", workdir=Path("/repo"), scratch=Path("/scratch"))
+    config = build_config.build(
+        playbook, tools_dest=tmp_path / "tools", workdir=Path("/repo"), scratch=Path("/scratch")
+    )
     prompt = config["agent"]["instance_template"]
     assert (book / "PLAYBOOK.md").read_text().strip() in prompt
     assert (PERF / "workflow.md").read_text().strip() in prompt
