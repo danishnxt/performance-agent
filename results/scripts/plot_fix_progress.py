@@ -55,7 +55,8 @@ ax.tick_params(colors=MUTED)
 ax.axvline(200, color=MUTED, lw=0.8, ls=":")
 ax.text(199, 3.33, "200-step cap", ha="right", va="top", color=MUTED, fontsize=9)
 
-count = lambda s: sum(r["setup"] == s or (s == "perf" and r["setup"] == "perf V6") for r in runs)
+def count(s):
+    return sum(r["setup"] == s or (s == "perf" and r["setup"] == "perf V6") for r in runs)
 labels = {"perf V7 (current)": "performance-agent, current version", "perf": "performance-agent, earlier versions", "perf, fresh look on": "earlier versions with a fresh-look reviewer",
           "perf + domain guide": "earlier versions with a domain guide", "plain": "stock mini-swe-agent (control)"}
 handles = [Line2D([], [], color=COLORS[s], lw=3 if s.endswith("(current)") else 2, label=f"{labels[s]}: {count(s)} run{'s' * (count(s) > 1)}")

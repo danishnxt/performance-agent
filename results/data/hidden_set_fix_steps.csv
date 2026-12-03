@@ -1,0 +1,5 @@
+run,arm,setup,b1_step,b2_step,end_step,ended,note
+20261203T014946Z,plain,plain,,,200,cap,"0 fixed: bug 2's slowdown removed (0.94) but 2 unit tests broken, so neither counts"
+20261203T021720Z,perf,perf V7 (current),146,168,185,submitted,"bug 2 first removed at 160, put back at 164, removed for good at 168"
+20261203T025527Z,perf,perf V7 (current),101,26,155,submitted,
+20261203T034644Z,perf,perf V7 (current),114,,191,submitted,"bug 2 partial: recovered just under the 0.7 a fix needs (shown as 0.70; last edit at 172)"

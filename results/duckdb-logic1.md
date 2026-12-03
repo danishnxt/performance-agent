@@ -1,4 +1,6 @@
-# DuckDB: 2 planted logic bugs (held out)
+# DuckDB hidden set: 2 bugs the agent never saw
+
+![Cumulative confirmed fixes by agent step on the hidden set](img/hidden-set-fix-progress.png)
 
 ## The suite
 
@@ -11,26 +13,30 @@ per-query baseline timing file (`benchmark/baseline.csv`) with an in-repo runner
 | `01_join_filter_zonemap_only` | a filter pushed down from a join is used only to skip row groups, then dropped, so the rows it would remove still reach the join (one wrong condition) | worst query 1.96x; 12 queries 1.10x or more |
 | `02_dict_fsst_per_row_check` | a bounds check on every dictionary index in a string-scan hot loop | worst 1.24x; 3 queries |
 
-Bug 2 is near the grader's noise: its exact fix scores 0.65 to 0.73 recovered, so read 0.6 or more as fixed.
+Bug 2 is near the grader's noise: applying its exact fix scores between 0.65 and 0.73 recovered, against 0.7 needed to
+count as fixed. A partial on bug 2 may therefore be a complete fix; the tables report the grader's verdict as it is.
 
 ## Results
 
-| Run | Agent | Fixed | Recovered (bug 1, bug 2) | Tests | Steps | Cost | Ended |
+The current version, 3 runs:
+
+| Run | Fixed | Recovered (bug 1, bug 2) | Tests | Steps | Cost | Ended | Fix at step |
 |---|---|---|---|---|---|---|---|
-| `20261202T181131Z` | previous (V6) | **2/2** | 0.93, 0.73 | pass | 200 | $0.30 | submitted at the cap |
-| `20261202T163314Z` | V5 | 1/2 | 0.88, 0.09 | pass | 200 | $0.25 | step cap |
-| `20261202T143627Z` | V4 | 0/2 | 0.03, 0.69 | 2 new failures | 157 | $0.23 | submitted |
+| `20261203T025527Z` | **2/2** | 1.05, 1.18 | pass | 155 | $0.19 | submitted | 26 (bug 2), 101 (bug 1) |
+| `20261203T021720Z` | **2/2** | 0.87, 0.91 | pass | 185 | $0.33 | submitted | 146 (bug 1), 168 (bug 2) |
+| `20261203T034644Z` | 1/2, plus bug 2 partial | 0.93, 0.70 | pass | 191 | $0.25 | submitted | 114 (bug 1) |
 
-Control, stock mini-swe-agent: `20261202T134707Z`, 0/2, a patch to the hash join that breaks 19 query answers, 200 steps,
-$0.24, step cap.
+Every run fixed bug 1, stopped on its own before the 200-step cap, and left the tests passing. Together the three runs
+cost $0.77.
 
-The current version has not been run on this suite yet; that is the next run. One run per version, so these show the
-direction of each change, not a rate.
+Control, stock mini-swe-agent with the same model and caps:
 
-## What each version changed
+| Run | Fixed | Recovered (bug 1, bug 2) | Tests | Steps | Cost | Ended |
+|---|---|---|---|---|---|---|
+| `20261203T014946Z` | 0/2 | 0.08, 0.94 | 2 new failures | 200 | $0.30 | step cap |
 
-- **V4 to V5:** fix one lead at a time and run the tests after each; a failing test is the agent's own until reverting its
-  change shows otherwise. V4 had broken a test and dismissed it.
-- **V5 to V6:** every 25 steps the agent lists its leads and tests any untested one before reading more code. V6 kept bug
-  2's fix right after the step-50 check-in.
-- **V6 to current (V7):** removed wording that described specific bug types, so the workflow stays general.
+It removed bug 2's slowdown but broke two optimizer tests along the way, so neither bug counts.
+
+Step = the agent step whose edit left the bug in its final fixed state. Per-run data:
+[`data/hidden_set_fix_steps.csv`](data/hidden_set_fix_steps.csv). Graph:
+`uv run --with matplotlib python results/scripts/plot_hidden_set.py`.

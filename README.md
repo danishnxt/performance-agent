@@ -16,10 +16,19 @@ steps, for $0.14**, using `deepseek-v4.1-flash`, then stopped on its own.
   fixed the first bug by step 31.
 - **Finds what a profiler can't point at.** One bug is a bad runtime decision whose cost shows up elsewhere. Stock
   mini-swe-agent with the same model never fixed it.
-- **Developed on one set of bugs, tested on another.** We built the agent against these three planted bugs, then tested
-  it on two new bugs, written after the agent was built, that it had never seen. The previous version fixed both.
 
 ![Cumulative confirmed DuckDB fixes by agent step](results/img/duckdb-fix-progress.png)
+
+### Hidden set
+
+We built the agent against the three bugs above. To check it isn't tuned to them, we then tested it on two new DuckDB
+bugs, written after the agent was built, that it never saw during development.
+
+- **The current version fixed both in 2 of 3 runs**, the best in 155 steps for $0.19. The third run fixed one and got
+  most of the way on the other (graded partial, just under the bar). Every run stopped on its own with the tests passing.
+- **Stock mini-swe-agent fixed neither:** it removed one slowdown but broke two tests doing it.
+
+![Cumulative confirmed fixes on the hidden set by agent step](results/img/hidden-set-fix-progress.png)
 
 Every run, how each fix is graded (by measurement, not by a model), and the runs left out and why:
 [results/](results/README.md).
