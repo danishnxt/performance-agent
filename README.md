@@ -29,9 +29,7 @@ Every run, how each fix is graded (by measurement, not by a model), and the runs
   against a baseline, rank what is slow beyond noise, profile, test one lead at a time with the tests run after each fix,
   and keep only what a measurement backs up.
 - **Playbooks** ([`playbooks/`](src/minisweagent/config/perf/playbooks)): the tools and notes for one kind of workload,
-  picked per task. [`database_tpch`](src/minisweagent/config/perf/playbooks/database_tpch/PLAYBOOK.md) gives an analytical
-  database on TPC-H `perf-profile` (per-operator query profile), `perf-sample` (CPU profile, with `--callers` and
-  `--compare`) and `perf-compare` (A/B timing of two builds: beyond noise or not).
+  picked per task. The tools are listed [below](#playbook-database_tpch).
 - **Pacing:** every command result shows the step count against the limit, and every 25 steps the agent must test any lead
   it has named but not measured.
 - **Episodes** ([`perf.py`](src/minisweagent/agents/perf.py), optional): every N steps the agent writes a handoff note, its
@@ -39,6 +37,17 @@ Every run, how each fix is graded (by measurement, not by a model), and the runs
 - **Sandbox** ([`sandboxed_local.py`](src/minisweagent/environments/sandboxed_local.py)): each command runs under a macOS
   `sandbox-exec` profile that blocks the network and everything outside the working copy, so the agent can't copy an
   answer instead of finding it.
+
+### Playbook: `database_tpch`
+
+For an analytical SQL database on TPC-H (written for DuckDB). The tools go on the agent's PATH, and
+[`PLAYBOOK.md`](src/minisweagent/config/perf/playbooks/database_tpch/PLAYBOOK.md) is added to its prompt.
+
+| Tool | What it answers | How |
+|---|---|---|
+| [`perf-profile`](src/minisweagent/config/perf/playbooks/database_tpch/tools/perf-profile) | Which operator in this query takes the time, and did the optimizer guess row counts wrong? | Runs the query once with DuckDB's JSON profiling. Prints one row per operator: time share, CPU seconds, actual and estimated rows. Joins also get their build-side and probe-side row counts. |
+| [`perf-sample`](src/minisweagent/config/perf/playbooks/database_tpch/tools/perf-sample) | Which functions does the CPU time go to? | Samples the CPU while the query runs over and over, then ranks functions by their own time and by the time spent in everything they call. Uses `sample` on macOS and `perf` on Linux. `--compare SLOW FAST` lists the functions whose share differs most between two queries. |
+| [`perf-compare`](src/minisweagent/config/perf/playbooks/database_tpch/tools/perf-compare) | Is my change faster, slower, or within noise? | Runs two benchmark-runner builds in alternation over TPC-H at scale factor 10. For each query it prints the median time and a verdict against the noise floor (±8% per query, ±3% for the whole suite). |
 
 ## Use it
 
