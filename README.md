@@ -9,14 +9,15 @@ profiling tools for each kind of workload, and a sandbox.
 
 ## Results
 
-On a DuckDB build with three real upstream performance regressions put back in, the current version fixed **all 3 in 136
+On a DuckDB build with three performance bugs planted in it, the current version fixed **all 3 in 136
 steps, for $0.14**, using `deepseek-v4.1-flash`, then stopped on its own.
 
 - **Reliable across versions.** 11 of 14 performance-agent runs fixed all 3 bugs, each cost under $0.30, and every one
   fixed the first bug by step 31.
 - **Finds what a profiler can't point at.** One bug is a bad runtime decision whose cost shows up elsewhere. Stock
   mini-swe-agent with the same model never fixed it.
-- **Not tuned to the test.** On two new bugs written after the agent was built, the previous version fixed both.
+- **Developed on one set of bugs, tested on another.** We built the agent against these three planted bugs, then tested
+  it on two new bugs, written after the agent was built, that it had never seen. The previous version fixed both.
 
 ![Cumulative confirmed DuckDB fixes by agent step](results/img/duckdb-fix-progress.png)
 
@@ -29,7 +30,8 @@ Every run, how each fix is graded (by measurement, not by a model), and the runs
   against a baseline, rank what is slow beyond noise, profile, test one lead at a time with the tests run after each fix,
   and keep only what a measurement backs up.
 - **Playbooks** ([`playbooks/`](src/minisweagent/config/perf/playbooks)): the tools and notes for one kind of workload,
-  picked per task. The tools are listed [below](#playbook-database_tpch).
+  picked per task. The workflow stays the same; a playbook can be written for any kind of workload you want to run. The
+  first one is [`database_tpch`](#playbook-database_tpch).
 - **Pacing:** every command result shows the step count against the limit, and every 25 steps the agent must test any lead
   it has named but not measured.
 - **Episodes** ([`perf.py`](src/minisweagent/agents/perf.py), optional): every N steps the agent writes a handoff note, its
@@ -48,6 +50,11 @@ For an analytical SQL database on TPC-H (written for DuckDB). The tools go on th
 | [`perf-profile`](src/minisweagent/config/perf/playbooks/database_tpch/tools/perf-profile) | Which operator in this query takes the time, and did the optimizer guess row counts wrong? | Runs the query once with DuckDB's JSON profiling. Prints one row per operator: time share, CPU seconds, actual and estimated rows. Joins also get their build-side and probe-side row counts. |
 | [`perf-sample`](src/minisweagent/config/perf/playbooks/database_tpch/tools/perf-sample) | Which functions does the CPU time go to? | Samples the CPU while the query runs over and over, then ranks functions by their own time and by the time spent in everything they call. Uses `sample` on macOS and `perf` on Linux. `--compare SLOW FAST` lists the functions whose share differs most between two queries. |
 | [`perf-compare`](src/minisweagent/config/perf/playbooks/database_tpch/tools/perf-compare) | Is my change faster, slower, or within noise? | Runs two benchmark-runner builds in alternation over TPC-H at scale factor 10. For each query it prints the median time and a verdict against the noise floor (±8% per query, ±3% for the whole suite). |
+
+**Adding a playbook** for another kind of workload (a compiler, a JavaScript engine, a storage engine): make a folder
+`playbooks/NAME/` with `tools/` (executables for the agent's PATH), `PLAYBOOK.md` (how to build, run and use the tools)
+and `playbook.json` (a one-line description of the workload and the path of its baseline timings file), then pass
+`--playbook NAME`.
 
 ## Use it
 

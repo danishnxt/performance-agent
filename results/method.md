@@ -24,7 +24,7 @@ recovered = log(planted / patched) / log(planted / reference), over the geometri
 
 A bug is **fixed** at 0.7 or more recovered, if every query answer is still right and no nearby unit test fails that
 passes on the reference build. A fix counts by what it does, not how it is written; the grade notes when a file ends
-exactly as the real upstream fix. Step numbers for each fix are read from the trajectory: the step whose edit left the
+exactly as DuckDB's original code. Step numbers for each fix are read from the trajectory: the step whose edit left the
 bug in its final fixed state.
 
 The noise between two separately built binaries on this machine is about 3% for the whole suite and up to 8% per query,

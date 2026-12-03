@@ -1,11 +1,11 @@
-# DuckDB: 3 seeded upstream regressions
+# DuckDB: 3 planted performance bugs
 
 ![Cumulative confirmed fixes by agent step](img/duckdb-fix-progress.png)
 
 ## The suite
 
-A DuckDB snapshot with three real upstream performance regressions put back in, history squashed to one commit so they
-look like ordinary code. The task names the symptom only: "This build of DuckDB got slower on TPC-H. Find out why and fix
+A DuckDB snapshot with three performance bugs we planted by hand, each written to look like an accidental mistake, with
+history squashed to one commit so they look like ordinary code. The correct code is DuckDB's own, as released. The task names the symptom only: "This build of DuckDB got slower on TPC-H. Find out why and fix
 it." Workload: TPC-H at scale factor 10, through DuckDB's own benchmark runner.
 
 | Bug | File | What it does | Cost on TPC-H |
@@ -21,9 +21,9 @@ it." Workload: TPC-H at scale factor 10, through DuckDB's own benchmark runner.
 | `20261202T205056Z` | **3/3** | **136** | **$0.14** | submitted | 17 (join), 57 (Q06), 96 (Q19) |
 
 Measured: the patch recovers 98%, 95% and 101% of the three bugs' slowdowns, every query answer is right, and no
-nearby unit test fails; no TPC-H query is still 1.10x or more slower than the reference. Join and Q06 end as the exact
-upstream code. The Q19 fix is written differently from upstream (the agent wrote `trial_mean - prev_mean > 0` where
-upstream has `prev_mean - trial_mean <= 0`) and recovers all of its slowdown. About 30 of its steps went to showing that some
+nearby unit test fails; no TPC-H query is still 1.10x or more slower than the reference. Join and Q06 end exactly as DuckDB's
+original code. The Q19 fix is written differently from the original (the agent wrote `trial_mean - prev_mean > 0` where
+DuckDB has `prev_mean - trial_mean <= 0`) and recovers all of its slowdown. About 30 of its steps went to showing that some
 storage-test failures were already there on the clean tree (the suite's golden lacks a few test data files).
 
 One run so far. More runs of this version are the next step before quoting a rate.
@@ -63,6 +63,6 @@ Notes:
 - "Older harness" runs reset one repository in place between runs; later runs copy a fresh read-only build each time.
   No older-harness run in this table was affected by leftovers (two that were are in [failed.md](failed.md)).
 - The fresh-look reviewer and the domain guide were tried and dropped; neither is in the current version.
-- Fixes that are not byte-identical to upstream are counted when they remove the slowdown: `20261011T022821Z` (Q06: flipped
+- Fixes that are not byte-identical to DuckDB's original code are counted when they remove the slowdown: `20261011T022821Z` (Q06: flipped
   the guard instead of deleting it), `20261011T183112Z` and `20261019T230444Z` (Q19: equivalent condition), and the current
   run's Q19.

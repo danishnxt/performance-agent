@@ -67,7 +67,7 @@ ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(0.0, 0.93), frameon
 
 fig.suptitle(f"performance-agent fixed all 3 DuckDB regressions in {len(all3)} of {len(perf)} runs, each for under $0.30",
              x=0.065, ha="left", fontsize=12.5, color=INK, y=0.975)
-cap = ("DuckDB with 3 seeded upstream regressions, deepseek-v4.1-flash, $3 and 200-step cap. A fix counts when the final patch "
+cap = ("DuckDB with 3 planted performance bugs, deepseek-v4.1-flash, $3 and 200-step cap. A fix counts when the final patch "
        "removes the bug's slowdown.\nLines are nudged up or down so overlapping runs stay visible. Per-run data: "
        "results/data/october_fix_steps.csv.")
 fig.text(0.065, 0.015, cap, ha="left", va="bottom", fontsize=8.3, color=MUTED, linespacing=1.5)
