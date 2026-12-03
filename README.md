@@ -19,6 +19,12 @@ steps, for $0.14**, using `deepseek-v4.1-flash`, then stopped on its own.
 
 ![Cumulative confirmed DuckDB fixes by agent step](results/img/duckdb-fix-progress.png)
 
+The three bugs:
+- **Join build side:** the optimizer builds the hash table on the larger side of a join (joins up to 7x slower).
+- **Q06 filter state:** a wrong guard turns off a fast path for scan filters (Q06 1.5x slower).
+- **Q19 adaptive filter:** the runtime filter reordering keeps the slower order (Q19 2.6x slower); nothing in a profile
+  points at it.
+
 ### Hidden set
 
 We built the agent against the three bugs above. To check it isn't tuned to them, we then tested it on two new DuckDB
@@ -29,6 +35,12 @@ bugs, written after the agent was built, that it never saw during development.
 - **Stock mini-swe-agent fixed neither:** it removed one slowdown but broke two tests doing it.
 
 ![Cumulative confirmed fixes on the hidden set by agent step](results/img/hidden-set-fix-progress.png)
+
+The two bugs:
+- **Join filter:** a filter passed down from a join is used only to skip blocks of rows and then dropped, so the rows it
+  should remove still reach the join (worst query 1.96x slower).
+- **Per-row check:** a bounds check runs on every row in the loop that reads compressed strings (worst query 1.24x
+  slower).
 
 Every run, how each fix is graded (by measurement, not by a model), and the runs left out and why:
 [results/](results/README.md).
